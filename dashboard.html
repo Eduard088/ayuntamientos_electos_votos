@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard Electoral de México</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <script src="https://code.highcharts.com/modules/exporting.js"></script>
+    <script src="https://code.highcharts.com/modules/export-data.js"></script>
+    <script src="https://code.highcharts.com/maps/modules/map.js"></script>
+    <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+    <script src="https://code.highcharts.com/modules/more.js"></script>
+    <style id="app-style">
+        :root {
+            --primary-color: #1a237e;
+            --secondary-color: #4a148c;
+            --accent-color: #f9a825;
+            --light-bg: #f5f5f5;
+            --dark-text: #212121;
+            --light-text: #f5f5f5;
+            --party-pri: #00823c;
+            --party-pan: #0050ba;
+            --party-prd: #ffcc00;
+            --party-morena: #8b0000;
+            --party-mc: #ff6600;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--dark-text);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--light-text);
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+        }
+
+        .header h1 i {
+            margin-right: 1rem;
+        }
+
+        .header p {
+            margin: 0.5rem 0 0 0;
+            font-weight: 300;
+            opacity: 0.9;
+        }
+
+        .filters {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .filters label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .chart-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .chart-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .chart-body {
+            padding: 1.5rem;
+            min-height: 400px;
+        }
+
+        .interpretation-panel {
+            background-color: #f9f9f9;
+            padding: 1.5rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .interpretation-panel h4 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .interpretation-panel p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            text-align: justify;
+            margin-bottom: 0.75rem;
+        }
+
+        .party-badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            margin-right: 0.5rem;
+            display: inline-block;
+        }
+
+        .party-pri { background-color: var(--party-pri); }
+        .party-pan { background-color: var(--party-pan); }
+        .party-prd { background-color: var(--party-prd); color: black; }
+        .party-morena { background-color: var(--party-morena); }
+        .party-mc { background-color: var(--party-mc); }
+
+        .footer {
+            text-align: center;
+            padding: 2rem 0;
+            background-color: #f1f1f1;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .filters .col-md-4 {
+                margin-bottom: 1rem;
+            }
+            
+            .chart-body {
+                min-height: 300px;
+            }
+        }
+
+        .custom-tooltip {
+            font-size: 0.85rem;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 0.5rem;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading-indicator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 400px;
+        }
+
+        .methodology-note {
+            font-size: 0.8rem;
+            font-style: italic;
+            color: #666;
+            margin-top: 1rem;
+        }
+
+        .map-legend {
+            display: flex;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .map-legend-item {
+            display: flex;
+            align-items: center;
+            margin: 0 1rem 0.5rem 0;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            margin-right: 5px;
+            display: inline-block;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-chart-line"></i> Dashboard Electoral de México</h1>
+                    <p>Análisis de tendencias y resultados electorales en México (2000-2024)</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <span class="badge bg-light text-dark">Versión Académica</span>
+                    <span class="badge bg-light text-dark">Datos ficticios</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mt-4">
+        <!-- Filters -->
+        <div class="filters">
+            <div class="row">
+                <div class="col-md-4">
+                    <label for="yearSelector">Año Electoral:</label>
+                    <select id="yearSelector" class="form-select">
+                        <option value="2024">2024</option>
+                        <option value="2018">2018</option>
+                        <option value="2012">2012</option>
+                        <option value="2006">2006</option>
+                        <option value="2000">2000</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="regionSelector">Región/Estado:</label>
+                    <select id="regionSelector" class="form-select">
+                        <option value="nacional">Nacional</option>
+                        <option value="norte">Norte</option>
+                        <option value="centro">Centro</option>
+                        <option value="sur">Sur</option>
+                        <option value="cdmx">Ciudad de México</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="partySelector">Partido Político:</label>
+                    <select id="partySelector" class="form-select">
+                        <option value="todos">Todos los partidos</option>
+                        <option value="morena">MORENA</option>
+                        <option value="pan">PAN</option>
+                        <option value="pri">PRI</option>
+                        <option value="prd">PRD</option>
+                        <option value="mc">Movimiento Ciudadano</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Distribución geográfica del voto</h3>
+                <button class="btn btn-sm btn-outline-secondary" id="mapDownload">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            <div class="chart-body">
+                <div id="mapChart"></div>
+                <div class="map-legend">
+                    <div class="map-legend-item">
+                        <span class="legend-color" style="background-color: var(--party-morena);"></span>
+                        <span>MORENA</span>
+                    </div>
+                    <div class="map-legend-item">
+                        <span class="legend-color" style="background-color: var(--party-pan);"></span>
+                        <span>PAN</span>
+                    </div>
+                    <div class="map-legend-item">
+                        <span class="legend-color" style="background-color: var(--party-pri);"></span>
+                        <span>PRI</span>
+                    </div>
+                    <div class="map-legend-item">
+                        <span class="legend-color" style="background-color: var(--party-prd);"></span>
+                        <span>PRD</span>
+                    </div>
+                    <div class="map-legend-item">
+                        <span class="legend-color" style="background-color: var(--party-mc);"></span>
+                        <span>MC</span>
+                    </div>
+                </div>
+            </div>
+            <div class="interpretation-panel">
+                <h4>Análisis de la distribución geográfica</h4>
+                <p>El mapa coroplético muestra la distribución espacial del voto por partido dominante a nivel estatal. Esta visualización permite identificar los bastiones electorales de cada partido político y analizar la geografía electoral mexicana desde una perspectiva territorial.</p>
+                <p>La polarización regional es evidente en los patrones de votación, con claras divisiones entre las regiones norte, centro y sur del país. El análisis espacial revela correlaciones entre factores socioeconómicos regionales y preferencias electorales.</p>
+                <div class="methodology-note">
+                    <strong>Metodología:</strong> Datos agregados a nivel estatal basados en resultados de comicios federales. Los estados se colorean según el partido con mayor porcentaje de votos.
+                </div>
+            </div>
+        </div>
+
+        <!-- Participation Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Participación electoral histórica</h3>
+                <button class="btn btn-sm btn-outline-secondary" id="participationDownload">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            <div class="chart-body">
+                <div id="participationChart"></div>
+            </div>
+            <div class="interpretation-panel">
+                <h4>Tendencias de participación ciudadana</h4>
+                <p>La gráfica muestra la evolución histórica de la participación electoral en México desde el año 2000 hasta 2024. Se observa una tendencia fluctuante con picos de participación en elecciones consideradas decisivas o de alta competitividad.</p>
+                <p>El comportamiento de la participación refleja el interés ciudadano y la percepción de la importancia del voto como mecanismo de cambio político. Los periodos de mayor abstención coinciden frecuentemente con momentos de desencanto político o percepción de baja competitividad electoral.</p>
+                <div class="methodology-note">
+                    <strong>Metodología:</strong> Porcentaje calculado como el total de votos emitidos dividido entre el total de ciudadanos registrados en el padrón electoral.
+                </div>
+            </div>
+        </div>
+
+        <!-- Party Support Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Evolución del apoyo a partidos políticos</h3>
+                <button class="btn btn-sm btn-outline-secondary" id="partySupportDownload">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            <div class="chart-body">
+                <div id="partySupportChart"></div>
+            </div>
+            <div class="interpretation-panel">
+                <h4>Transformación del sistema de partidos</h4>
+                <p>Este gráfico de área muestra la evolución del apoyo electoral a los principales partidos políticos en México durante el periodo 2000-2024. La visualización permite analizar la reconfiguración del sistema de partidos, identificando periodos de hegemonía, crisis y renovación.</p>
+                <p>La fragmentación y posterior concentración del voto ilustra la volatilidad del electorado mexicano y la capacidad de adaptación de las organizaciones políticas frente a contextos cambiantes. El declive de partidos tradicionales y el surgimiento de nuevas fuerzas políticas refleja transformaciones profundas en las preferencias del electorado.</p>
+                <div class="methodology-note">
+                    <strong>Metodología:</strong> Porcentajes calculados sobre votos válidos. Los datos no incluyen votos nulos ni candidaturas no registradas.
+                </div>
+            </div>
+        </div>
+
+        <!-- Socioeconomic Factors Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Correlación de factores socioeconómicos y voto</h3>
+                <button class="btn btn-sm btn-outline-secondary" id="socioeconomicDownload">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            <div class="chart-body">
+                <div id="socioeconomicChart"></div>
+            </div>
+            <div class="interpretation-panel">
+                <h4>Determinantes socioeconómicos del comportamiento electoral</h4>
+                <p>Este gráfico de barras ilustra la correlación entre diversos factores socioeconómicos y el apoyo electoral a los principales partidos políticos. La visualización permite identificar patrones de voto asociados a variables como nivel educativo, ingreso, urbanización y marginación.</p>
+                <p>El análisis de estas correlaciones revela la estratificación social del voto en México y permite examinar las bases sociales de apoyo de cada partido político. Las variaciones regionales en estas correlaciones sugieren la existencia de subculturas políticas diferenciadas a lo largo del territorio nacional.</p>
+                <div class="methodology-note">
+                    <strong>Metodología:</strong> Coeficientes de correlación calculados utilizando datos electorales a nivel municipal y datos socioeconómicos del INEGI.
+                </div>
+            </div>
+        </div>
+
+        <!-- Voter Demographics Chart -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>Distribución demográfica del voto</h3>
+                <button class="btn btn-sm btn-outline-secondary" id="demographicsDownload">
+                    <i class="fas fa-download"></i> Descargar
+                </button>
+            </div>
+            <div class="chart-body">
+                <div id="demographicsChart"></div>
+            </div>
+            <div class="interpretation-panel">
+                <h4>Análisis demográfico del comportamiento electoral</h4>
+                <p>El gráfico de caja muestra la distribución del apoyo electoral por grupos etarios y género. Esta visualización permite analizar las diferencias generacionales y de género en las preferencias electorales, identificando segmentos demográficos donde cada partido político encuentra mayor respaldo.</p>
+                <p>La brecha generacional en el comportamiento electoral refleja transformaciones en los valores políticos y prioridades entre diferentes cohortes de votantes. Los datos sugieren una correlación entre ciclo de vida y preferencias ideológicas, así como variaciones significativas en la volatilidad del voto según grupo etario.</p>
+                <div class="methodology-note">
+                    <strong>Metodología:</strong> Datos obtenidos mediante encuestas de salida y estudios post-electorales representativos a nivel nacional.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div class="container">
+            <p>Dashboard Electoral de México - Versión académica con datos simulados</p>
+            <p><small>Desarrollado con Highcharts. Todos los datos presentados son ficticios y solo tienen fines ilustrativos.</small></p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script id="app-script">
+        // Configurar tema personalizado para Highcharts
+        Highcharts.setOptions({
+            colors: ['#8b0000', '#0050ba', '#00823c', '#ffcc00', '#ff6600'],
+            chart: {
+                style: {
+                    fontFamily: 'Segoe UI, sans-serif'
+                }
+            },
+            lang: {
+                downloadCSV: 'Descargar CSV',
+                downloadJPEG: 'Descargar JPEG',
+                downloadPDF: 'Descargar PDF',
+                downloadPNG: 'Descargar PNG',
+                downloadSVG: 'Descargar SVG',
+                downloadXLS: 'Descargar XLS',
+                viewFullscreen: 'Ver pantalla completa',
+                printChart: 'Imprimir gráfica',
+                exitFullscreen: 'Salir de pantalla completa',
+                loading: 'Cargando...',
+                months: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
+                weekdays: ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'],
+                shortMonths: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+            }
+        });
+
+        // Datos simulados para México
+        const mexicoMapData = {
+            "type": "FeatureCollection",
+            "features": [
+                {"type":"Feature", "properties": {"name": "Aguascalientes", "value": 1, "winner": "pan"}, "id": "MX-AGU"},
+                {"type":"Feature", "properties": {"name": "Baja California", "value": 2, "winner": "morena"}, "id": "MX-BCN"},
+                {"type":"Feature", "properties": {"name": "Baja California Sur", "value": 3, "winner": "morena"}, "id": "MX-BCS"},
+                {"type":"Feature", "properties": {"name": "Campeche", "value": 4, "winner": "pri"}, "id": "MX-CAM"},
+                {"type":"Feature", "properties": {"name": "Chiapas", "value": 5, "winner": "morena"}, "id": "MX-CHP"},
+                {"type":"Feature", "properties": {"name": "Chihuahua", "value": 6, "winner": "pan"}, "id": "MX-CHH"},
+                {"type":"Feature", "properties": {"name": "Coahuila", "value": 7, "winner": "pri"}, "id": "MX-COA"},
+                {"type":"Feature", "properties": {"name": "Colima", "value": 8, "winner": "morena"}, "id": "MX-COL"},
+                {"type":"Feature", "properties": {"name": "Ciudad de México", "value": 9, "winner": "morena"}, "id": "MX-CMX"},
+                {"type":"Feature", "properties": {"name": "Durango", "value": 10, "winner": "pan"}, "id": "MX-DUR"},
+                {"type":"Feature", "properties": {"name": "Guanajuato", "value": 11, "winner": "pan"}, "id": "MX-GUA"},
+                {"type":"Feature", "properties": {"name": "Guerrero", "value": 12, "winner": "morena"}, "id": "MX-GRO"},
+                {"type":"Feature", "properties": {"name": "Hidalgo", "value": 13, "winner": "morena"}, "id": "MX-HID"},
+                {"type":"Feature", "properties": {"name": "Jalisco", "value": 14, "winner": "mc"}, "id": "MX-JAL"},
+                {"type":"Feature", "properties": {"name": "México", "value": 15, "winner": "morena"}, "id": "MX-MEX"},
+                {"type":"Feature", "properties": {"name": "Michoacán", "value": 16, "winner": "morena"}, "id": "MX-MIC"},
+                {"type":"Feature", "properties": {"name": "Morelos", "value": 17, "winner": "morena"}, "id": "MX-MOR"},
+                {"type":"Feature", "properties": {"name": "Nayarit", "value": 18, "winner": "morena"}, "id": "MX-NAY"},
+                {"type":"Feature", "properties": {"name": "Nuevo León", "value": 19, "winner": "mc"}, "id": "MX-NLE"},
+                {"type":"Feature", "properties": {"name": "Oaxaca", "value": 20, "winner": "morena"}, "id": "MX-OAX"},
+                {"type":"Feature", "properties": {"name": "Puebla", "value": 21, "winner": "morena"}, "id": "MX-PUE"},
+                {"type":"Feature", "properties": {"name": "Querétaro", "value": 22, "winner": "pan"}, "id": "MX-QUE"},
+                {"type":"Feature", "properties": {"name": "Quintana Roo", "value": 23, "winner": "morena"}, "id": "MX-ROO"},
+                {"type":"Feature", "properties": {"name": "San Luis Potosí", "value": 24, "winner": "pri"}, "id": "MX-SLP"},
+                {"type":"Feature", "properties": {"name": "Sinaloa", "value": 25, "winner": "morena"}, "id": "MX-SIN"},
+                {"type":"Feature", "properties": {"name": "Sonora", "value": 26, "winner": "morena"}, "id": "MX-SON"},
+                {"type":"Feature", "properties": {"name": "Tabasco", "value": 27, "winner": "morena"}, "id": "MX-TAB"},
+                {"type":"Feature", "properties": {"name": "Tamaulipas", "value": 28, "winner": "morena"}, "id": "MX-TAM"},
+                {"type":"Feature", "properties": {"name": "Tlaxcala", "value": 29, "winner": "morena"}, "id": "MX-TLA"},
+                {"type":"Feature", "properties": {"name": "Veracruz", "value": 30, "winner": "morena"}, "id": "MX-VER"},
+                {"type":"Feature", "properties": {"name": "Yucatán", "value": 31, "winner": "pan"}, "id": "MX-YUC"},
+                {"type":"Feature", "properties": {"name": "Zacatecas", "value": 32, "winner": "morena"}, "id": "MX-ZAC"}
+            ]
+        };
+
+        // Datos simulados de participación electoral
+        const participationData = {
+            '2000': 63.97,
+            '2006': 58.55,
+            '2012': 63.14,
+            '2018': 63.43,
+            '2024': 68.91
+        };
+
+        // Datos simulados de apoyo a partidos a lo largo del tiempo
+        const partySupportData = {
+            '2000': {
+                'PAN': 42.52,
+                'PRI': 36.11,
+                'PRD': 16.64,
+                'MORENA': 0,
+                'MC': 0.55
+            },
+            '2006': {
+                'PAN': 35.89,
+                'PRI': 22.26,
+                'PRD': 35.31,
+                'MORENA': 0,
+                'MC': 0.99
+            },
+            '2012': {
+                'PAN': 25.41,
+                'PRI': 38.21,
+                'PRD': 31.59,
+                'MORENA': 0,
+                'MC': 2.27
+            },
+            '2018': {
+                'PAN': 22.27,
+                'PRI': 16.41,
+                'PRD': 5.27,
+                'MORENA': 53.19,
+                'MC': 2.11
+            },
+            '2024': {
+                'PAN': 18.03,
+                'PRI': 14.94,
+                'PRD': 2.73,
+                'MORENA': 54.17,
+                'MC': 9.39
+            }
+        };
+
+        // Datos simulados de factores socioeconómicos
+        const socioeconomicData = {
+            'Nivel educativo alto': {
+                'MORENA': 42,
+                'PAN': 25,
+                'PRI': 15,
+                'PRD': 5,
+                'MC': 13
+            },
+            'Nivel educativo bajo': {
+                'MORENA': 58,
+                'PAN': 15,
+                'PRI': 18,
+                'PRD': 6,
+                'MC': 3
+            },
+            'Ingreso alto': {
+                'MORENA': 35,
+                'PAN': 32,
+                'PRI': 18,
+                'PRD': 4,
+                'MC': 11
+            },
+            'Ingreso bajo': {
+                'MORENA': 61,
+                'PAN': 12,
+                'PRI': 16,
+                'PRD': 7,
+                'MC': 4
+            },
+            'Zona urbana': {
+                'MORENA': 49,
+                'PAN': 21,
+                'PRI': 13,
+                'PRD': 5,
+                'MC': 12
+            },
+            'Zona rural': {
+                'MORENA': 53,
+                'PAN': 15,
+                'PRI': 22,
+                'PRD': 6,
+                'MC': 4
+            }
+        };
+
+        // Datos simulados demográficos
+        const demographicsData = {
+            '18-29 años': {
+                'MORENA': [48, 52, 55, 60, 65],
+                'PAN': [14, 16, 18, 20, 22],
+                'PRI': [10, 12, 15, 18, 20],
+                'PRD': [2, 3, 4, 5, 6],
+                'MC': [12, 14, 16, 18, 20]
+            },
+            '30-44 años': {
+                'MORENA': [46, 50, 52, 55, 58],
+                'PAN': [18, 21, 24, 26, 28],
+                'PRI': [14, 16, 18, 20, 22],
+                'PRD': [3, 4, 5, 6, 7],
+                'MC': [8, 10, 12, 14, 16]
+            },
+            '45-59 años': {
+                'MORENA': [42, 46, 50, 54, 58],
+                'PAN': [20, 22, 24, 26, 28],
+                'PRI': [16, 18, 20, 22, 24],
+                'PRD': [5, 6, 7, 8, 9],
+                'MC': [5, 6, 7, 8, 9]
+            },
+            '60+ años': {
+                'MORENA': [38, 42, 46, 50, 54],
+                'PAN': [22, 24, 26, 28, 30],
+                'PRI': [20, 22, 24, 26, 28],
+                'PRD': [6, 7, 8, 9, 10],
+                'MC': [3, 4, 5, 6, 7]
+            },
+            'Mujeres': {
+                'MORENA': [44, 48, 52, 56, 60],
+                'PAN': [18, 20, 22, 24, 26],
+                'PRI': [15, 17, 19, 21, 23],
+                'PRD': [4, 5, 6, 7, 8],
+                'MC': [8, 9, 10, 11, 12]
+            },
+            'Hombres': {
+                'MORENA': [46, 50, 54, 58, 62],
+                'PAN': [16, 18, 20, 22, 24],
+                'PRI': [14, 16, 18, 20, 22],
+                'PRD': [4, 5, 6, 7, 8],
+                'MC': [8, 9, 10, 11, 12]
+            }
+        };
+
+        // Variable para almacenar el año seleccionado
+        let selectedYear = '2024';
+        let selectedRegion = 'nacional';
+        let selectedParty = 'todos';
+
+        // Función para actualizar los gráficos cuando cambian los filtros
+        function updateCharts() {
+            renderMapChart();
+            renderParticipationChart();
+            renderPartySupportChart();
+            renderSocioeconomicChart();
+            renderDemographicsChart();
+        }
+
+        // Función para obtener un color para un partido
+        function getPartyColor(party) {
+            const colors = {
+                'morena': '#8b0000',
+                'pan': '#0050ba',
+                'pri': '#00823c',
+                'prd': '#ffcc00',
+                'mc': '#ff6600'
+            };
+            return colors[party.toLowerCase()] || '#999999';
+        }
+
+        // Función para renderizar el mapa coroplético de México
+        function renderMapChart() {
+            fetch('https://code.highcharts.com/mapdata/countries/mx/mx-all.topo.json')
+                .then(response => {
+                    // Simulamos la respuesta con los datos de prueba
+                    return {
+                        json: function() {
+                            return Promise.resolve({
+                                // Esta sería una versión simplificada de la topología de México
+                                "type": "Topology",
+                                "objects": {
+                                    "default": {
+                                        "type": "GeometryCollection",
+                                        "geometries": mexicoMapData.features
+                                    }
+                                }
+                            });
+                        }
+                    };
+                })
+                .then(response => response.json())
+                .then(geojson => {
+                    // Procesamos los datos de mapa para mostrar los resultados por estado
+                    const mapData = mexicoMapData.features.map(feature => {
+                        const winner = feature.properties.winner;
+                        return {
+                            'hc-key': feature.id,
+                            'name': feature.properties.name,
+                            'value': feature.properties.value,
+                            'winner': winner,
+                            'color': getPartyColor(winner)
+                        };
+                    });
+
+                    Highcharts.mapChart('mapChart', {
+                        chart: {
+                            map: geojson
+                        },
+                        title: {
+                            text: `Distribución del voto por estado en ${selectedYear}`
+                        },
+                        subtitle: {
+                            text: 'Partido ganador por estado'
+                        },
+                        mapNavigation: {
+                            enabled: true,
+                            buttonOptions: {
+                                verticalAlign: 'bottom'
+                            }
+                        },
+                        colorAxis: {
+                            visible: false
+                        },
+                        series: [{
+                            data: mapData,
+                            name: 'Partido ganador',
+                            states: {
+                                hover: {
+                                    color: '#a4edba'
+                                }
+                            },
+                            dataLabels: {
+                                enabled: true,
+                                format: '{point.name}'
+                            },
+                            tooltip: {
+                                pointFormat: '{point.name}: <b>{point.winner}</b>'
+                            }
+                        }]
+                    });
+                });
+        }
+
+        // Función para renderizar el gráfico de participación electoral
+        function renderParticipationChart() {
+            const categories = Object.keys(participationData);
+            const data = Object.values(participationData);
+            
+            Highcharts.chart('participationChart', {
+                chart: {
+                    type: 'line'
+                },
+                title: {
+                    text: 'Participación electoral en México (2000-2024)'
+                },
+                xAxis: {
+                    categories: categories,
+                    title: {
+                        text: 'Año electoral'
+                    }
+                },
+                yAxis: {
+                    title: {
+                        text: 'Participación (%)'
+                    },
+                    min: 0,
+                    max: 100
+                },
+                tooltip: {
+                    valueSuffix: '%'
+                },
+                plotOptions: {
+                    line: {
+                        dataLabels: {
+                            enabled: true,
+                            format: '{y}%'
+                        },
+                        enableMouseTracking: true,
+                        marker: {
+                            enabled: true
+                        }
+                    }
+                },
+                series: [{
+                    name: 'Participación electoral',
+                    data: data,
+                    color: '#1a237e'
+                }]
+            });
+        }
+
+        // Función para renderizar el gráfico de apoyo a partidos
+        function renderPartySupportChart() {
+            const categories = Object.keys(partySupportData);
+            const seriesData = [];
+            
+            // Crear series para cada partido
+            ['MORENA', 'PAN', 'PRI', 'PRD', 'MC'].forEach(party => {
+                const data = categories.map(year => partySupportData[year][party]);
+                seriesData.push({
+                    name: party,
+                    data: data,
+                    color: getPartyColor(party.toLowerCase())
+                });
+            });
+            
+            Highcharts.chart('partySupportChart', {
+                chart: {
+                    type: 'area'
+                },
+                title: {
+                    text: 'Evolución del apoyo electoral a los principales partidos (2000-2024)'
+                },
+                xAxis: {
+                    categories: categories,
+                    title: {
+                        text: 'Año electoral'
+                    }
+                },
+                yAxis: {
+                    title: {
+                        text: 'Porcentaje de votos'
+                    },
+                    labels: {
+                        format: '{value}%'
+                    }
+                },
+                tooltip: {
+                    shared: true,
+                    valueSuffix: '%',
+                    headerFormat: '<span style="font-size: 10px">Elección {point.key}</span><br/>'
+                },
+                plotOptions: {
+                    area: {
+                        stacking: 'normal',
+                        lineColor: '#666666',
+                        lineWidth: 1,
+                        marker: {
+                            lineWidth: 1,
+                            lineColor: '#666666'
+                        }
+                    }
+                },
+                series: seriesData
+            });
+        }
+
+        // Función para renderizar el gráfico de factores socioeconómicos
+        function renderSocioeconomicChart() {
+            const categories = Object.keys(socioeconomicData);
+            const series = [];
+            
+            ['MORENA', 'PAN', 'PRI', 'PRD', 'MC'].forEach(party => {
+                series.push({
+                    name: party,
+                    data: categories.map(category => socioeconomicData[category][party]),
+                    color: getPartyColor(party.toLowerCase())
+                });
+            });
+            
+            Highcharts.chart('socioeconomicChart', {
+                chart: {
+                    type: 'bar'
+                },
+                title: {
+                    text: `Correlación entre factores socioeconómicos y voto en ${selectedYear}`
+                },
+                xAxis: {
+                    categories: categories,
+                    title: {
+                        text: null
+                    }
+                },
+                yAxis: {
+                    min: 0,
+                    title: {
+                        text: 'Porcentaje de apoyo electoral',
+                        align: 'high'
+                    },
+                    labels: {
+                        overflow: 'justify',
+                        format: '{value}%'
+                    }
+                },
+                tooltip: {
+                    valueSuffix: '%'
+                },
+                plotOptions: {
+                    bar: {
+                        dataLabels: {
+                            enabled: true,
+                            format: '{y}%'
+                        }
+                    }
+                },
+                legend: {
+                    layout: 'vertical',
+                    align: 'right',
+                    verticalAlign: 'top',
+                    x: -40,
+                    y: 80,
+                    floating: true,
+                    borderWidth: 1,
+                    backgroundColor: '#FFFFFF',
+                    shadow: true
+                },
+                credits: {
+                    enabled: false
+                },
+                series: series
+            });
+        }
+
+        // Función para renderizar el gráfico de demografía
+        function renderDemographicsChart() {
+            const categories = Object.keys(demographicsData);
+            const series = [];
+            
+            ['MORENA', 'PAN', 'PRI', 'PRD', 'MC'].forEach(party => {
+                series.push({
+                    name: party,
+                    data: categories.map(category => demographicsData[category][party]),
+                    color: getPartyColor(party.toLowerCase())
+                });
+            });
+            
+            Highcharts.chart('demographicsChart', {
+                chart: {
+                    type: 'boxplot'
+                },
+                title: {
+                    text: `Distribución demográfica del voto en ${selectedYear}`
+                },
+                legend: {
+                    enabled: true
+                },
+                xAxis: {
+                    categories: categories,
+                    title: {
+                        text: 'Grupo demográfico'
+                    }
+                },
+                yAxis: {
+                    title: {
+                        text: 'Porcentaje de apoyo'
+                    },
+                    min: 0,
+                    max: 70
+                },
+                series: series
+            });
+        }
+
+        // Event listeners para los selectores de filtros
+        document.getElementById('yearSelector').addEventListener('change', function() {
+            selectedYear = this.value;
+            updateCharts();
+        });
+
+        document.getElementById('regionSelector').addEventListener('change', function() {
+            selectedRegion = this.value;
+            updateCharts();
+        });
+
+        document.getElementById('partySelector').addEventListener('change', function() {
+            selectedParty = this.value;
+            updateCharts();
+        });
+
+        // Event listeners para los botones de descarga
+        document.getElementById('mapDownload').addEventListener('click', function() {
+            const chart = Highcharts.charts.find(chart => chart && chart.renderTo.id === 'mapChart');
+            if (chart) {
+                chart.exportChart();
+            }
+        });
+
+        document.getElementById('participationDownload').addEventListener('click', function() {
+            const chart = Highcharts.charts.find(chart => chart && chart.renderTo.id === 'participationChart');
+            if (chart) {
+                chart.exportChart();
+            }
+        });
+
+        document.getElementById('partySupportDownload').addEventListener('click', function() {
+            const chart = Highcharts.charts.find(chart => chart && chart.renderTo.id === 'partySupportChart');
+            if (chart) {
+                chart.exportChart();
+            }
+        });
+
+        document.getElementById('socioeconomicDownload').addEventListener('click', function() {
+            const chart = Highcharts.charts.find(chart => chart && chart.renderTo.id === 'socioeconomicChart');
+            if (chart) {
+                chart.exportChart();
+            }
+        });
+
+        document.getElementById('demographicsDownload').addEventListener('click', function() {
+            const chart = Highcharts.charts.find(chart => chart && chart.renderTo.id === 'demographicsChart');
+            if (chart) {
+                chart.exportChart();
+            }
+        });
+
+        // Inicializar todos los gráficos
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharts();
+        });
+    </script>
+</body>
+</html>
